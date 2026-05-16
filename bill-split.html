@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SplitSip · Bill Split with Friends</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --bg-elev: #ffffff;
+    --bg-soft: #efece4;
+    --ink: #1f1d1a;
+    --ink-soft: #6b6760;
+    --line: #e6e2d8;
+    --brand: #4f6d5b;
+    --brand-ink: #ffffff;
+    --brand-soft: #dfe7df;
+    --accent: #c98a5b;
+    --danger: #b4533d;
+    --success: #4f8a6a;
+    --warning: #c7a64a;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow-1: 0 1px 2px rgba(31,29,26,.06), 0 4px 16px rgba(31,29,26,.05);
+    --shadow-2: 0 8px 32px rgba(31,29,26,.10);
+    --font: 'Plus Jakarta Sans', 'Sarabun', system-ui, -apple-system, sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #14171a;
+    --bg-elev: #1c2024;
+    --bg-soft: #23282d;
+    --ink: #ecebe6;
+    --ink-soft: #9a978e;
+    --line: #2a2f34;
+    --brand: #8fb39e;
+    --brand-ink: #14171a;
+    --brand-soft: #2a3a32;
+    --accent: #e0a578;
+    --danger: #e07a63;
+    --success: #80b89a;
+    --warning: #e0c376;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --shadow-2: 0 8px 32px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    transition: background .3s ease, color .3s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, select { font-family: inherit; }
+  h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+
+  /* ============ Layout ============ */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em;}
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--brand), var(--accent));
+    display: grid; place-items: center; color: white; font-weight: 800;
+    box-shadow: var(--shadow-1);
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--bg-soft);
+    transition: transform .15s ease, background .2s;
+  }
+  .icon-btn:hover { background: var(--line); transform: translateY(-1px); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .user-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 6px; border-radius: 999px;
+    background: var(--bg-soft);
+    font-size: 13px; font-weight: 600;
+  }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--brand); color: var(--brand-ink);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 24px 80px; width: 100%; }
+
+  /* ============ Auth ============ */
+  .auth-wrap {
+    min-height: calc(100vh - 64px);
+    display: grid; place-items: center; padding: 24px;
+  }
+  .auth-card {
+    width: 100%; max-width: 440px;
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: 22px; padding: 36px;
+    box-shadow: var(--shadow-2);
+  }
+  .auth-card h2 { font-size: 26px; margin-bottom: 6px; letter-spacing: -0.02em;}
+  .auth-card .sub { color: var(--ink-soft); font-size: 14px; margin-bottom: 26px; }
+
+  .field { margin-bottom: 14px; }
+  .label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em;}
+  .input, .select {
+    width: 100%; padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink); font-size: 15px;
+    transition: border .15s, box-shadow .15s;
+    outline: none;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent);
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn {
+    width: 100%; padding: 13px 16px;
+    border-radius: var(--radius-sm); font-weight: 600; font-size: 15px;
+    background: var(--brand); color: var(--brand-ink);
+    transition: transform .1s, opacity .2s, background .2s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.ghost { background: var(--bg-soft); color: var(--ink); }
+  .btn.ghost:hover { background: var(--line); }
+  .btn.danger { background: var(--danger); color: white; }
+  .btn-row { display: flex; gap: 8px; }
+
+  /* ============ Tabs ============ */
+  .tabs {
+    display: flex; gap: 4px; padding: 4px;
+    background: var(--bg-soft);
+    border-radius: 12px;
+    width: fit-content; margin-bottom: 24px;
+  }
+  .tab {
+    padding: 9px 16px; border-radius: 9px;
+    font-size: 14px; font-weight: 600; color: var(--ink-soft);
+    transition: all .2s;
+  }
+  .tab.active { background: var(--bg-elev); color: var(--ink); box-shadow: var(--shadow-1); }
+
+  /* ============ Cards ============ */
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 980px) { .grid-3 { grid-template-columns: 2fr 1fr; } }
+
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+    box-shadow: var(--shadow-1);
+  }
+  .card h3 { font-size: 16px; margin-bottom: 14px; letter-spacing: -0.01em;}
+  .card-head { display:flex; align-items:center; justify-content: space-between; margin-bottom: 14px;}
+  .card-head h3 { margin-bottom: 0; }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat {
+    padding: 16px; border-radius: var(--radius);
+    background: var(--bg-elev); border: 1px solid var(--line);
+  }
+  .stat .l { font-size: 12px; color: var(--ink-soft); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;}
+  .stat .v { font-size: 22px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em;}
+  .stat.pos .v { color: var(--success); }
+  .stat.neg .v { color: var(--danger); }
+
+  /* Friend chips */
+  .friend-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 10px 6px 6px; border-radius: 999px;
+    background: var(--bg-soft); font-size: 13px; font-weight: 500;
+    border: 1px solid transparent;
+    cursor: pointer; transition: all .15s;
+    user-select: none;
+  }
+  .friend-chip:hover { border-color: var(--line); }
+  .friend-chip.selected { background: var(--brand-soft); border-color: var(--brand); color: var(--ink); }
+  .friend-chip .remove {
+    width: 18px; height: 18px; border-radius: 50%; display:grid; place-items:center;
+    background: transparent; color: var(--ink-soft); font-size: 14px; line-height: 1; margin-left: 4px;
+  }
+  .friend-chip .remove:hover { background: var(--danger); color: white; }
+
+  .friend-list { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Bill items */
+  .bill-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 4px;}
+  .bill-list::-webkit-scrollbar { width: 6px; }
+  .bill-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+  .bill {
+    padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border .2s;
+  }
+  .bill:hover { border-color: var(--brand); }
+  .bill-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--brand-soft); color: var(--brand);
+    display: grid; place-items: center; flex-shrink: 0; font-size: 18px;
+  }
+  [data-theme="dark"] .bill-icon { color: var(--ink); }
+  .bill-info { flex: 1; min-width: 0; }
+  .bill-info .t { font-weight: 600; font-size: 15px; }
+  .bill-info .m { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .bill-amt { text-align: right; flex-shrink: 0; }
+  .bill-amt .a { font-weight: 700; font-size: 15px; }
+  .bill-amt .c { font-size: 11px; color: var(--ink-soft); }
+  .bill .del {
+    width: 28px; height: 28px; border-radius: 8px;
+    color: var(--ink-soft);
+    display: grid; place-items: center;
+    transition: all .15s;
+  }
+  .bill .del:hover { color: var(--danger); background: var(--bg-soft); }
+
+  .empty {
+    text-align: center; padding: 32px 16px; color: var(--ink-soft); font-size: 14px;
+  }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.4; }
+
+  /* Balances */
+  .balance-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 1px solid var(--line);
+  }
+  .balance-row:last-child { border: none; }
+  .balance-row .name { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .balance-row .amt.pos { color: var(--success); font-weight: 700; }
+  .balance-row .amt.neg { color: var(--danger); font-weight: 700; }
+  .balance-row .amt.zero { color: var(--ink-soft); }
+
+  /* Settlements */
+  .settle-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; background: var(--bg-soft); border-radius: 10px;
+    margin-bottom: 8px; font-size: 14px;
+  }
+  .settle-flow { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .arrow { color: var(--ink-soft); }
+
+  /* Currency converter */
+  .conv-result {
+    margin-top: 12px; padding: 14px; border-radius: 12px;
+    background: var(--brand-soft); color: var(--ink);
+    font-weight: 600; font-size: 18px; text-align: center;
+    border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  }
+  .rate-note { font-size: 11px; color: var(--ink-soft); text-align: center; margin-top: 8px; }
+
+  /* Form add bill */
+  .split-mode {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px;
+    background: var(--bg-soft); border-radius: 10px; margin-bottom: 14px;
+  }
+  .split-mode .opt {
+    text-align: center; padding: 8px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; color: var(--ink-soft);
+  }
+  .split-mode .opt.active { background: var(--bg-elev); color: var(--ink); box-shadow: var(--shadow-1); }
+
+  .selector-list {
+    display: flex; flex-direction: column; gap: 6px;
+    max-height: 180px; overflow-y: auto;
+    padding: 8px; background: var(--bg); border-radius: 10px; border: 1px solid var(--line);
+  }
+  .selector-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 8px;
+    transition: background .15s; cursor: pointer;
+  }
+  .selector-row:hover { background: var(--bg-soft); }
+  .selector-row .check {
+    width: 18px; height: 18px; border-radius: 6px;
+    border: 2px solid var(--line);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .selector-row.selected .check {
+    background: var(--brand); border-color: var(--brand);
+    color: white;
+  }
+  .selector-row .check svg { width: 12px; height: 12px; display: none; }
+  .selector-row.selected .check svg { display: block; }
+  .selector-row .name { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    padding: 12px 20px; border-radius: 999px;
+    background: var(--ink); color: var(--bg);
+    font-size: 14px; font-weight: 600;
+    opacity: 0; transition: all .3s ease;
+    pointer-events: none; z-index: 100;
+    box-shadow: var(--shadow-2);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: none; place-items: center; z-index: 200; padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: grid; }
+  .modal {
+    background: var(--bg-elev); border-radius: var(--radius);
+    padding: 24px; max-width: 420px; width: 100%;
+    box-shadow: var(--shadow-2);
+  }
+  .modal h3 { margin-bottom: 16px; }
+
+  .footer-note { text-align: center; color: var(--ink-soft); font-size: 12px; padding: 16px; }
+
+  /* Small bits */
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    background: var(--brand-soft); color: var(--brand); font-weight: 600;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  [data-theme="dark"] .pill { color: var(--ink); }
+  .muted { color: var(--ink-soft); font-size: 13px; }
+  .divider { height: 1px; background: var(--line); margin: 16px 0;}
+  .flex { display: flex; align-items: center; gap: 10px; }
+  .space-between { justify-content: space-between; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .container { padding: 18px 16px 80px; }
+    .topbar { padding: 12px 16px; }
+    .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="authScreen" class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <span>SplitSip</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggleAuth" class="icon-btn" title="Toggle theme">
+        <svg id="themeIconAuth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2 id="authTitle">Welcome back 👋</h2>
+      <p class="sub" id="authSub">Sign in to manage your bills with friends.</p>
+
+      <div id="signupFields" class="hidden">
+        <div class="field">
+          <label class="label">Full name</label>
+          <input id="fullName" type="text" class="input" placeholder="Jane Doe" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label class="label">Country</label>
+            <input id="country" type="text" class="input" placeholder="Thailand" />
+          </div>
+          <div class="field">
+            <label class="label">Preferred currency</label>
+            <select id="prefCurrency" class="select">
+              <option value="THB">THB · ฿</option>
+              <option value="USD">USD · $</option>
+              <option value="EUR">EUR · €</option>
+              <option value="GBP">GBP · £</option>
+              <option value="JPY">JPY · ¥</option>
+              <option value="KRW">KRW · ₩</option>
+              <option value="SGD">SGD · S$</option>
+              <option value="MYR">MYR · RM</option>
+              <option value="CNY">CNY · ¥</option>
+              <option value="AUD">AUD · A$</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label">Email</label>
+        <input id="email" type="email" class="input" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="field">
+        <label class="label">Password</label>
+        <input id="password" type="password" class="input" placeholder="••••••••" />
+      </div>
+
+      <button id="authSubmit" class="btn">Sign in</button>
+      <div style="margin-top: 14px; text-align: center; font-size: 13px; color: var(--ink-soft);">
+        <span id="switchHint">New here?</span>
+        <button id="switchAuth" style="color: var(--brand); font-weight: 600; padding: 4px; background: none;">Create an account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="mainApp" class="app hidden">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <span>SplitSip</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="icon-btn" title="Toggle theme">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+      <div class="user-pill">
+        <div class="avatar" id="userAvatar">?</div>
+        <span id="userNameDisplay">User</span>
+      </div>
+      <button id="logoutBtn" class="icon-btn" title="Sign out">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="bills">Bills</button>
+      <button class="tab" data-tab="friends">Friends</button>
+      <button class="tab" data-tab="currency">Currency</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="tab-pane" data-pane="dashboard">
+      <div class="stats">
+        <div class="stat"><div class="l">Total bills</div><div class="v" id="statBills">0</div></div>
+        <div class="stat pos"><div class="l">You are owed</div><div class="v" id="statOwed">0.00</div></div>
+        <div class="stat neg"><div class="l">You owe</div><div class="v" id="statOwes">0.00</div></div>
+        <div class="stat"><div class="l">Friends</div><div class="v" id="statFriends">0</div></div>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-head">
+            <h3>Balance with friends</h3>
+            <span class="pill" id="baseCurrencyPill">THB</span>
+          </div>
+          <div id="balanceList"></div>
+        </div>
+        <div class="card">
+          <h3>Suggested settlements</h3>
+          <div id="settleList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BILLS -->
+    <div class="tab-pane hidden" data-pane="bills">
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-head">
+            <h3>Recent bills</h3>
+            <span class="muted" id="billsCount">0 bills</span>
+          </div>
+          <div id="billList" class="bill-list"></div>
+        </div>
+        <div class="card">
+          <h3>Add a new bill</h3>
+          <div class="field">
+            <label class="label">Description</label>
+            <input id="billDesc" type="text" class="input" placeholder="Dinner at Sushi Bar" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label class="label">Amount</label>
+              <input id="billAmount" type="number" class="input" placeholder="0.00" step="0.01" min="0"/>
+            </div>
+            <div class="field">
+              <label class="label">Currency</label>
+              <select id="billCurrency" class="select"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Paid by</label>
+            <select id="billPaidBy" class="select"></select>
+          </div>
+          <div class="field">
+            <label class="label">Split between</label>
+            <div id="splitSelector" class="selector-list"></div>
+          </div>
+          <button id="addBillBtn" class="btn">Add bill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FRIENDS -->
+    <div class="tab-pane hidden" data-pane="friends">
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-head">
+            <h3>Your friends</h3>
+            <span class="muted" id="friendsCount">0 friends</span>
+          </div>
+          <div id="friendsList" class="friend-list"></div>
+        </div>
+        <div class="card">
+          <h3>Add friend</h3>
+          <div class="field">
+            <label class="label">Name</label>
+            <input id="friendName" type="text" class="input" placeholder="Alex" />
+          </div>
+          <div class="field">
+            <label class="label">Email <span class="muted">(optional)</span></label>
+            <input id="friendEmail" type="email" class="input" placeholder="alex@example.com" />
+          </div>
+          <button id="addFriendBtn" class="btn">Add friend</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CURRENCY -->
+    <div class="tab-pane hidden" data-pane="currency">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Convert currency</h3>
+            <button id="refreshRates" class="icon-btn" title="Refresh rates">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+            </button>
+          </div>
+          <div class="field">
+            <label class="label">Amount</label>
+            <input id="convAmount" type="number" class="input" value="100" step="0.01"/>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label class="label">From</label>
+              <select id="convFrom" class="select"></select>
+            </div>
+            <div class="field">
+              <label class="label">To</label>
+              <select id="convTo" class="select"></select>
+            </div>
+          </div>
+          <div class="conv-result" id="convResult">— </div>
+          <div class="rate-note" id="rateNote"></div>
+        </div>
+        <div class="card">
+          <h3>Live exchange rates</h3>
+          <p class="muted" style="margin-top: 0; margin-bottom: 12px;">Base: <span id="ratesBase">THB</span> · <span id="ratesUpdated"></span></p>
+          <div id="ratesTable"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer-note">Made with 🍵 · SplitSip · Your data stays on this device.</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="modalBg" class="modal-bg">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalMsg" class="muted" style="margin: 0 0 18px;"></p>
+    <div class="btn-row">
+      <button id="modalCancel" class="btn ghost">Cancel</button>
+      <button id="modalOk" class="btn danger">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   SplitSip — Bill Split App (single-file, localStorage based)
+   ========================================================= */
+
+const CURRENCIES = [
+  {code:'THB', symbol:'฿', name:'Thai Baht'},
+  {code:'USD', symbol:'$', name:'US Dollar'},
+  {code:'EUR', symbol:'€', name:'Euro'},
+  {code:'GBP', symbol:'£', name:'British Pound'},
+  {code:'JPY', symbol:'¥', name:'Japanese Yen'},
+  {code:'KRW', symbol:'₩', name:'South Korean Won'},
+  {code:'SGD', symbol:'S$', name:'Singapore Dollar'},
+  {code:'MYR', symbol:'RM', name:'Malaysian Ringgit'},
+  {code:'CNY', symbol:'¥', name:'Chinese Yuan'},
+  {code:'AUD', symbol:'A$', name:'Australian Dollar'},
+  {code:'CAD', symbol:'C$', name:'Canadian Dollar'},
+  {code:'HKD', symbol:'HK$', name:'Hong Kong Dollar'},
+  {code:'IDR', symbol:'Rp', name:'Indonesian Rupiah'},
+  {code:'VND', symbol:'₫', name:'Vietnamese Dong'},
+  {code:'INR', symbol:'₹', name:'Indian Rupee'},
+  {code:'CHF', symbol:'Fr', name:'Swiss Franc'}
+];
+
+// Fallback rates (approximate, base = USD). Used if API unavailable.
+const FALLBACK_RATES_USD = {
+  USD: 1, THB: 36.0, EUR: 0.92, GBP: 0.79, JPY: 155.2, KRW: 1370,
+  SGD: 1.34, MYR: 4.7, CNY: 7.25, AUD: 1.52, CAD: 1.36, HKD: 7.82,
+  IDR: 16100, VND: 25400, INR: 83.4, CHF: 0.89
+};
+
+const ICONS = ['🍜','🍕','🍣','🍔','🍻','☕','🎬','🚕','🛒','🏨','🎫','🎮','✈️','⛽','🍱','🛍️','🧾'];
+
+const state = {
+  user: null,
+  friends: [],
+  bills: [],
+  rates: { base: 'USD', values: { ...FALLBACK_RATES_USD }, updated: null, source: 'fallback' },
+  splitMembers: new Set(),
+};
+
+/* ---------- Storage ---------- */
+function userKey(suffix){ return state.user ? `splitsip:${state.user.email}:${suffix}` : null; }
+function loadAccounts(){ try{ return JSON.parse(localStorage.getItem('splitsip:accounts')||'{}'); }catch{ return {}; } }
+function saveAccounts(a){ localStorage.setItem('splitsip:accounts', JSON.stringify(a)); }
+function loadUserData(){
+  if(!state.user) return;
+  try {
+    state.friends = JSON.parse(localStorage.getItem(userKey('friends')) || '[]');
+    state.bills = JSON.parse(localStorage.getItem(userKey('bills')) || '[]');
+  } catch { state.friends = []; state.bills = []; }
+}
+function saveUserData(){
+  if(!state.user) return;
+  localStorage.setItem(userKey('friends'), JSON.stringify(state.friends));
+  localStorage.setItem(userKey('bills'), JSON.stringify(state.bills));
+}
+
+/* ---------- Theme ---------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('splitsip:theme', t);
+  const moon = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+  const sun = '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+  ['themeIcon','themeIconAuth'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = t === 'dark' ? sun : moon;
+  });
+}
+applyTheme(localStorage.getItem('splitsip:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light'));
+function toggleTheme(){
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+document.getElementById('themeToggle').onclick = toggleTheme;
+document.getElementById('themeToggleAuth').onclick = toggleTheme;
+
+/* ---------- Auth ---------- */
+let isSignup = false;
+function refreshAuthUI(){
+  document.getElementById('authTitle').textContent = isSignup ? 'Create your account' : 'Welcome back 👋';
+  document.getElementById('authSub').textContent = isSignup
+    ? 'Fill in your info to start splitting bills.'
+    : 'Sign in to manage your bills with friends.';
+  document.getElementById('signupFields').classList.toggle('hidden', !isSignup);
+  document.getElementById('authSubmit').textContent = isSignup ? 'Create account' : 'Sign in';
+  document.getElementById('switchHint').textContent = isSignup ? 'Already have an account?' : 'New here?';
+  document.getElementById('switchAuth').textContent = isSignup ? 'Sign in' : 'Create an account';
+}
+document.getElementById('switchAuth').onclick = ()=>{ isSignup = !isSignup; refreshAuthUI(); };
+
+function hashPass(s){ // tiny hash for demo purposes only
+  let h = 0;
+  for(let i=0;i<s.length;i++){ h = ((h<<5)-h) + s.charCodeAt(i); h |= 0; }
+  return h.toString(36);
+}
+
+document.getElementById('authSubmit').onclick = ()=>{
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  if(!email || !password){ toast('Please fill in email and password'); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast('Invalid email'); return; }
+
+  const accounts = loadAccounts();
+  if(isSignup){
+    if(accounts[email]){ toast('Account already exists. Sign in instead.'); return; }
+    const fullName = document.getElementById('fullName').value.trim();
+    if(!fullName){ toast('Please enter your full name'); return; }
+    accounts[email] = {
+      email,
+      fullName,
+      country: document.getElementById('country').value.trim(),
+      currency: document.getElementById('prefCurrency').value,
+      pass: hashPass(password),
+      createdAt: new Date().toISOString()
+    };
+    saveAccounts(accounts);
+    state.user = accounts[email];
+    enterApp();
+    toast(`Welcome, ${fullName.split(' ')[0]}! 🎉`);
+  } else {
+    const acc = accounts[email];
+    if(!acc || acc.pass !== hashPass(password)){ toast('Invalid email or password'); return; }
+    state.user = acc;
+    enterApp();
+    toast(`Welcome back, ${acc.fullName.split(' ')[0]}!`);
+  }
+};
+
+document.getElementById('logoutBtn').onclick = ()=>{
+  state.user = null;
+  localStorage.removeItem('splitsip:session');
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('authScreen').classList.remove('hidden');
+};
+
+function enterApp(){
+  localStorage.setItem('splitsip:session', state.user.email);
+  loadUserData();
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  const initials = state.user.fullName.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('userAvatar').textContent = initials;
+  document.getElementById('userNameDisplay').textContent = state.user.fullName.split(' ')[0];
+  document.getElementById('baseCurrencyPill').textContent = state.user.currency;
+  document.getElementById('ratesBase').textContent = state.user.currency;
+  populateCurrencyDropdowns();
+  fetchRates();
+  renderAll();
+}
+
+/* ---------- Currency Dropdowns ---------- */
+function populateCurrencyDropdowns(){
+  const opts = CURRENCIES.map(c=>`<option value="${c.code}">${c.code} · ${c.symbol} ${c.name}</option>`).join('');
+  ['billCurrency','convFrom','convTo'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){ el.innerHTML = opts; }
+  });
+  document.getElementById('billCurrency').value = state.user.currency;
+  document.getElementById('convFrom').value = state.user.currency;
+  document.getElementById('convTo').value = state.user.currency === 'USD' ? 'THB' : 'USD';
+  runConversion();
+}
+
+/* ---------- Rates ---------- */
+async function fetchRates(){
+  // Use exchangerate.host (free, no key) as primary
+  try {
+    const base = state.user.currency;
+    const r = await fetch(`https://api.exchangerate-api.com/v4/latest/${base}`, { mode: 'cors' });
+    if(!r.ok) throw new Error('rate fetch failed');
+    const data = await r.json();
+    if(data.rates){
+      state.rates = { base, values: data.rates, updated: data.date || new Date().toISOString().slice(0,10), source: 'live' };
+      toast('Rates updated 🌐');
+    }
+  } catch(e) {
+    // Fallback: derive rates from USD base
+    const base = state.user.currency;
+    const usdToBase = FALLBACK_RATES_USD[base] || 1;
+    const derived = {};
+    Object.keys(FALLBACK_RATES_USD).forEach(k=>{ derived[k] = FALLBACK_RATES_USD[k] / usdToBase; });
+    state.rates = { base, values: derived, updated: 'fallback', source: 'fallback' };
+  }
+  renderRatesTable();
+  runConversion();
+  renderDashboard();
+}
+document.getElementById('refreshRates').onclick = fetchRates;
+
+function convert(amount, from, to){
+  if(from === to) return amount;
+  const r = state.rates.values;
+  // rates are relative to state.rates.base
+  const base = state.rates.base;
+  let inBase;
+  if(from === base){ inBase = amount; }
+  else if(r[from]){ inBase = amount / r[from]; }
+  else { return amount; }
+  if(to === base) return inBase;
+  if(r[to]) return inBase * r[to];
+  return amount;
+}
+
+function renderRatesTable(){
+  const base = state.rates.base;
+  const rows = CURRENCIES
+    .filter(c=>c.code !== base && state.rates.values[c.code])
+    .map(c=>{
+      const v = state.rates.values[c.code];
+      return `<div class="balance-row"><div class="name"><span class="avatar" style="background:var(--bg-soft);color:var(--ink)">${c.symbol}</span>${c.code}</div><div class="amt">${formatNum(v)}</div></div>`;
+    }).join('');
+  document.getElementById('ratesTable').innerHTML = rows || '<div class="empty">No rates loaded</div>';
+  document.getElementById('ratesUpdated').textContent = state.rates.source === 'live'
+    ? `Updated ${state.rates.updated}`
+    : 'Offline rates';
+}
+
+function runConversion(){
+  const amt = parseFloat(document.getElementById('convAmount').value) || 0;
+  const from = document.getElementById('convFrom').value;
+  const to = document.getElementById('convTo').value;
+  const result = convert(amt, from, to);
+  const symTo = (CURRENCIES.find(c=>c.code===to)||{}).symbol || '';
+  document.getElementById('convResult').innerHTML = `${formatNum(amt)} ${from}  →  <strong>${symTo}${formatNum(result)} ${to}</strong>`;
+  const rate = convert(1, from, to);
+  document.getElementById('rateNote').textContent = `1 ${from} = ${formatNum(rate, 4)} ${to} · ${state.rates.source === 'live' ? 'Live rate' : 'Offline rate (approximate)'}`;
+}
+['convAmount','convFrom','convTo'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', runConversion);
+});
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const target = t.dataset.tab;
+    document.querySelectorAll('.tab-pane').forEach(p=>{
+      p.classList.toggle('hidden', p.dataset.pane !== target);
+    });
+  };
+});
+
+/* ---------- Friends ---------- */
+document.getElementById('addFriendBtn').onclick = ()=>{
+  const name = document.getElementById('friendName').value.trim();
+  const email = document.getElementById('friendEmail').value.trim().toLowerCase();
+  if(!name){ toast('Enter friend name'); return; }
+  if(state.friends.some(f=>f.name.toLowerCase()===name.toLowerCase())){ toast('That name already exists'); return; }
+  state.friends.push({ id: cryptoId(), name, email });
+  saveUserData();
+  document.getElementById('friendName').value = '';
+  document.getElementById('friendEmail').value = '';
+  toast(`${name} added`);
+  renderAll();
+};
+
+function removeFriend(id){
+  const f = state.friends.find(x=>x.id===id);
+  if(!f) return;
+  confirmModal(`Remove ${f.name}?`, `Bills already created with ${f.name} will keep them. Continue?`, ()=>{
+    state.friends = state.friends.filter(x=>x.id!==id);
+    saveUserData();
+    renderAll();
+    toast('Friend removed');
+  });
+}
+
+/* ---------- Bills ---------- */
+document.getElementById('addBillBtn').onclick = ()=>{
+  const desc = document.getElementById('billDesc').value.trim();
+  const amount = parseFloat(document.getElementById('billAmount').value);
+  const currency = document.getElementById('billCurrency').value;
+  const paidBy = document.getElementById('billPaidBy').value;
+  const between = Array.from(state.splitMembers);
+  if(!desc){ toast('Description required'); return; }
+  if(!amount || amount <= 0){ toast('Enter a valid amount'); return; }
+  if(!paidBy){ toast('Choose who paid'); return; }
+  if(between.length === 0){ toast('Select at least one person to split with'); return; }
+
+  const bill = {
+    id: cryptoId(),
+    desc, amount, currency, paidBy,
+    between,
+    icon: ICONS[Math.floor(Math.random()*ICONS.length)],
+    date: new Date().toISOString()
+  };
+  state.bills.unshift(bill);
+  saveUserData();
+  document.getElementById('billDesc').value = '';
+  document.getElementById('billAmount').value = '';
+  state.splitMembers.clear();
+  // re-include self & all by default
+  renderAll();
+  toast('Bill added ✓');
+};
+
+function deleteBill(id){
+  const b = state.bills.find(x=>x.id===id);
+  if(!b) return;
+  confirmModal('Delete this bill?', `"${b.desc}" will be removed.`, ()=>{
+    state.bills = state.bills.filter(x=>x.id!==id);
+    saveUserData();
+    renderAll();
+    toast('Bill deleted');
+  });
+}
+
+/* ---------- Balances ---------- */
+function computeBalances(){
+  // Returns map: personId -> net amount in user's base currency
+  // Positive = they owe you (or net flow toward "me"). We'll compute per-friend net you-owed.
+  const base = state.user.currency;
+  const ME = 'me';
+  const net = {}; // friendId -> net (positive => friend owes you; negative => you owe friend)
+  state.friends.forEach(f=>{ net[f.id] = 0; });
+
+  state.bills.forEach(b=>{
+    const amountBase = convert(b.amount, b.currency, base);
+    const share = amountBase / b.between.length;
+    b.between.forEach(personId=>{
+      if(personId === b.paidBy) return; // no transfer needed from payer to self
+      // personId owes share to b.paidBy
+      if(b.paidBy === ME && personId !== ME){
+        net[personId] = (net[personId]||0) + share; // friend owes you
+      } else if(personId === ME && b.paidBy !== ME){
+        net[b.paidBy] = (net[b.paidBy]||0) - share; // you owe friend
+      } else if(b.paidBy !== ME && personId !== ME){
+        // friend A paid for friend B → outside your direct balance, but we still track between them
+        // We focus on user-centric net only for dashboard.
+      }
+    });
+  });
+  return net;
+}
+
+function suggestSettlements(net){
+  // Greedy settlement among you + friends (user-centric)
+  const base = state.user.currency;
+  // Build list of (id, amount) where positive = you receive from them, negative = you owe
+  // Convert to two-party flows from your perspective.
+  const entries = Object.entries(net).filter(([,v])=>Math.abs(v) > 0.01);
+  const owedToYou = entries.filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const youOwe = entries.filter(([,v])=>v<0).sort((a,b)=>a[1]-b[1]);
+  const flows = [];
+  owedToYou.forEach(([id,v])=>{
+    const f = state.friends.find(x=>x.id===id);
+    if(f) flows.push({ from: f.name, to: 'You', amount: v });
+  });
+  youOwe.forEach(([id,v])=>{
+    const f = state.friends.find(x=>x.id===id);
+    if(f) flows.push({ from: 'You', to: f.name, amount: Math.abs(v) });
+  });
+  return flows;
+}
+
+/* ---------- Render ---------- */
+function renderAll(){
+  renderFriends();
+  renderBills();
+  renderSplitSelector();
+  renderPaidBySelect();
+  renderDashboard();
+}
+
+function renderFriends(){
+  const list = document.getElementById('friendsList');
+  document.getElementById('friendsCount').textContent = `${state.friends.length} friend${state.friends.length===1?'':'s'}`;
+  if(!state.friends.length){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">👥</div>Add your first friend to start splitting</div>`;
+    return;
+  }
+  list.innerHTML = state.friends.map(f=>{
+    const initials = f.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+    return `<div class="friend-chip">
+      <div class="avatar">${initials}</div>
+      <div>
+        <div style="font-weight:600">${escape(f.name)}</div>
+        ${f.email ? `<div class="muted" style="font-size:11px">${escape(f.email)}</div>` : ''}
+      </div>
+      <button class="remove" data-id="${f.id}" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.remove').forEach(b=>{
+    b.onclick = ()=> removeFriend(b.dataset.id);
+  });
+}
+
+function renderBills(){
+  const list = document.getElementById('billList');
+  document.getElementById('billsCount').textContent = `${state.bills.length} bill${state.bills.length===1?'':'s'}`;
+  if(!state.bills.length){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🧾</div>No bills yet. Add one to begin.</div>`;
+    return;
+  }
+  list.innerHTML = state.bills.map(b=>{
+    const payerName = b.paidBy === 'me' ? 'You' : (state.friends.find(f=>f.id===b.paidBy)?.name || 'Unknown');
+    const sym = (CURRENCIES.find(c=>c.code===b.currency)||{}).symbol || '';
+    const baseAmt = convert(b.amount, b.currency, state.user.currency);
+    const date = new Date(b.date).toLocaleDateString();
+    return `<div class="bill">
+      <div class="bill-icon">${b.icon}</div>
+      <div class="bill-info">
+        <div class="t">${escape(b.desc)}</div>
+        <div class="m">${payerName} paid · ${b.between.length} ${b.between.length===1?'person':'people'} · ${date}</div>
+      </div>
+      <div class="bill-amt">
+        <div class="a">${sym}${formatNum(b.amount)} ${b.currency}</div>
+        ${b.currency !== state.user.currency ? `<div class="c">≈ ${formatNum(baseAmt)} ${state.user.currency}</div>` : ''}
+      </div>
+      <button class="del" data-id="${b.id}" title="Delete">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.del').forEach(b=>{
+    b.onclick = ()=> deleteBill(b.dataset.id);
+  });
+}
+
+function renderSplitSelector(){
+  const wrap = document.getElementById('splitSelector');
+  const people = [{id:'me', name: 'You'}].concat(state.friends.map(f=>({id:f.id, name:f.name})));
+  if(state.splitMembers.size === 0){
+    // default: select all
+    people.forEach(p=>state.splitMembers.add(p.id));
+  }
+  wrap.innerHTML = people.map(p=>{
+    const sel = state.splitMembers.has(p.id);
+    const initials = p.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+    return `<div class="selector-row ${sel?'selected':''}" data-id="${p.id}">
+      <div class="name"><div class="avatar">${initials}</div>${escape(p.name)}</div>
+      <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.selector-row').forEach(r=>{
+    r.onclick = ()=>{
+      const id = r.dataset.id;
+      if(state.splitMembers.has(id)) state.splitMembers.delete(id);
+      else state.splitMembers.add(id);
+      renderSplitSelector();
+    };
+  });
+}
+
+function renderPaidBySelect(){
+  const sel = document.getElementById('billPaidBy');
+  sel.innerHTML = `<option value="me">You</option>` + state.friends.map(f=>`<option value="${f.id}">${escape(f.name)}</option>`).join('');
+}
+
+function renderDashboard(){
+  const base = state.user.currency;
+  document.getElementById('statBills').textContent = state.bills.length;
+  document.getElementById('statFriends').textContent = state.friends.length;
+  document.getElementById('baseCurrencyPill').textContent = base;
+
+  const net = computeBalances();
+  const owed = Object.values(net).filter(v=>v>0).reduce((a,b)=>a+b,0);
+  const owes = Object.values(net).filter(v=>v<0).reduce((a,b)=>a+Math.abs(b),0);
+  const sym = (CURRENCIES.find(c=>c.code===base)||{}).symbol || '';
+  document.getElementById('statOwed').textContent = `${sym}${formatNum(owed)}`;
+  document.getElementById('statOwes').textContent = `${sym}${formatNum(owes)}`;
+
+  // balance list
+  const list = document.getElementById('balanceList');
+  if(state.friends.length === 0){
+    list.innerHTML = `<div class="empty"><div class="empty-icon">⚖️</div>Add friends to track balances</div>`;
+  } else {
+    list.innerHTML = state.friends.map(f=>{
+      const v = net[f.id] || 0;
+      const initials = f.name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+      const cls = Math.abs(v) < 0.01 ? 'zero' : (v > 0 ? 'pos' : 'neg');
+      const label = Math.abs(v) < 0.01 ? 'settled' : (v > 0 ? `owes you ${sym}${formatNum(v)}` : `you owe ${sym}${formatNum(Math.abs(v))}`);
+      return `<div class="balance-row">
+        <div class="name"><div class="avatar">${initials}</div>${escape(f.name)}</div>
+        <div class="amt ${cls}">${label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // settlements
+  const settle = document.getElementById('settleList');
+  const flows = suggestSettlements(net);
+  if(flows.length === 0){
+    settle.innerHTML = `<div class="empty"><div class="empty-icon">✨</div>All settled up!</div>`;
+  } else {
+    settle.innerHTML = flows.map(f=>`<div class="settle-item">
+      <div class="settle-flow"><strong>${escape(f.from)}</strong> <span class="arrow">→</span> <strong>${escape(f.to)}</strong></div>
+      <div><strong>${sym}${formatNum(f.amount)}</strong></div>
+    </div>`).join('');
+  }
+}
+
+/* ---------- Utils ---------- */
+function formatNum(n, dp){
+  if(typeof n !== 'number' || !isFinite(n)) return '0.00';
+  const d = (typeof dp === 'number') ? dp : (Math.abs(n) < 1 ? 4 : 2);
+  return n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function cryptoId(){
+  if(crypto && crypto.randomUUID) return crypto.randomUUID();
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+function escape(s){ return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function confirmModal(title, msg, onOk){
+  const bg = document.getElementById('modalBg');
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  bg.classList.add('show');
+  document.getElementById('modalOk').onclick = ()=>{ bg.classList.remove('show'); onOk(); };
+  document.getElementById('modalCancel').onclick = ()=> bg.classList.remove('show');
+  bg.onclick = (e)=>{ if(e.target===bg) bg.classList.remove('show'); };
+}
+
+/* ---------- Init ---------- */
+refreshAuthUI();
+const session = localStorage.getItem('splitsip:session');
+if(session){
+  const accounts = loadAccounts();
+  if(accounts[session]){
+    state.user = accounts[session];
+    enterApp();
+  }
+}
+</script>
+</body>
+</html>
