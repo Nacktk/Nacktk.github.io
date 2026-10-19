@@ -1,0 +1,30 @@
+{
+  "name": "clip-2026-10-19-c1",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "voice": "python3 tts.py",
+    "timeline": "node scripts/build-timeline.mjs",
+    "fonts": "node scripts/fetch-fonts.mjs",
+    "qa": "node scripts/qa-stills.mjs",
+    "studio": "remotion studio",
+    "render": "remotion render Clip out/2026-10-19_clip1_final.mp4 --codec=h264 --audio-codec=aac",
+    "cover": "remotion still Cover out/cover.png --frame=0",
+    "all": "npm run voice && npm run timeline && npm run qa && npm run render && npm run cover",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.536",
+    "@remotion/cli": "^4.0.536",
+    "@remotion/google-fonts": "^4.0.536",
+    "@remotion/media-utils": "^4.0.536",
+    "@remotion/renderer": "^4.0.536",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.536"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "typescript": "^5.8.3"
+  }
+}
